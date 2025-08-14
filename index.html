@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LooksMax Cam — Kamera + Auto Enhance</title>
+<style>
+  :root{
+    --bg:#0b0f1a;--card:#12182a;--muted:#9fb2ff;--ink:#eaf0ff;--accent:#7aa2ff;
+    --ok:#18c37d;--warn:#ffd166;--bad:#ff6b6b
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Inter,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1200px 800px at 15% 10%,#101734,#0b0f1a 55%);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  h1{margin:.3rem 0 .2rem;font-size:clamp(24px,3vw,36px)}
+  p.lead{margin:.2rem 0 1rem;color:var(--muted)}
+  .grid{display:grid;gap:16px}
+  @media(min-width:980px){.grid{grid-template-columns:1.15fr .85fr}}
+  .card{background:var(--card);border:1px solid #22305f;border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:16px}
+  .stage{position:relative;aspect-ratio:16/9;background:#050812;border-radius:16px;overflow:hidden;border:1px solid #22305f}
+  video{display:none}
+  canvas.display{width:100%;height:100%;display:block}
+  .badge{position:absolute;top:10px;left:10px;background:#0e1534;border:1px solid #2a3a7a;color:#cfe0ff;padding:6px 10px;border-radius:999px;font-size:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .controls{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:620px){.controls{grid-template-columns:repeat(2,1fr)}}
+  .ctl{background:#0f1533;border:1px solid #2a3a7a;border-radius:14px;padding:12px}
+  .ctl h4{margin:0 0 8px;font-size:14px;color:#cfe0ff}
+  input[type=range]{width:100%}
+  button{background:#1a2454;border:1px solid #2a3a7a;color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}
+  button:hover{filter:brightness(1.1)}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+  .pill{display:inline-flex;gap:8px;align-items:center;background:#0f1533;border:1px solid #233066;color:#bcd0ff;padding:6px 10px;border-radius:999px;font-size:12px}
+  .footer{font-size:12px;color:#9cb4ff7a;margin-top:10px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px">
+      <div>
+        <h1>LooksMax Cam</h1>
+        <p class="lead">Kamera web + auto-enhance masa nyata. Ambil gambar dengan kulit lebih licin, tona sekata, relight lembut. <em>Segala pemprosesan berlaku di pelayar anda.</em></p>
+      </div>
+      <div class="row">
+        <span class="pill" id="status">Status: sedia</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="stage" id="stage">
+          <video id="video" autoplay playsinline></video>
+          <canvas id="canvas" class="display"></canvas>
+          <span class="badge" id="badge">Preset: Natural</span>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="btnStart">Mula Kamera</button>
+          <button id="btnFlip">Tukar Kamera</button>
+          <button id="btnShot" disabled>Ambil Gambar</button>
+          <button id="btnDL" disabled>Muat Turun</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div class="row">
+            <button id="presetNatural">Natural</button>
+            <button id="presetGlow">Glow</button>
+            <button id="presetGlam">Glam</button>
+            <button id="presetCinematic">Cinematic</button>
+            <button id="presetPorcelain">Porcelain</button>
+          </div>
+          <button id="btnReset">Reset</button>
+        </div>
+        <div class="controls">
+          <div class="ctl">
+            <h4>Brightness</h4>
+            <input id="ctlBrightness" type="range" min="0.5" max="1.8" step="0.01" value="1.12">
+          </div>
+          <div class="ctl">
+            <h4>Contrast</h4>
+            <input id="ctlContrast" type="range" min="0.6" max="1.8" step="0.01" value="1.12">
+          </div>
+          <div class="ctl">
+            <h4>Saturation</h4>
+            <input id="ctlSaturation" type="range" min="0.6" max="2.0" step="0.01" value="1.15">
+          </div>
+          <div class="ctl">
+            <h4>Warmth (Hue)</h4>
+            <input id="ctlHue" type="range" min="-60" max="60" step="1" value="6">
+          </div>
+          <div class="ctl">
+            <h4>Skin Smooth</h4>
+            <input id="ctlSmooth" type="range" min="0" max="12" step="0.5" value="4">
+          </div>
+          <div class="ctl">
+            <h4>Sharpen</h4>
+            <input id="ctlSharp" type="range" min="0" max="1" step="0.02" value="0.18">
+          </div>
+          <div class="ctl">
+            <h4>Vignette</h4>
+            <input id="ctlVig" type="range" min="0" max="0.8" step="0.01" value="0.25">
+          </div>
+          <div class="ctl">
+            <h4>Center Light</h4>
+            <input id="ctlCenter" type="range" min="0" max="0.8" step="0.01" value="0.22">
+          </div>
+        </div>
+        <div class="footer">Tip: Duduk di tengah bingkai untuk kesan terbaik. Ini bukan pembedahan muka; ia hanyalah penambahbaikan visual masa nyata.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+let video = document.getElementById('video');
+let canvas = document.getElementById('canvas');
+let statusEl = document.getElementById('status');
+let badge = document.getElementById('badge');
+let ctx = canvas.getContext('2d');
+let stream, facing = 'user';
+let animId, shotBlob;
+
+const ctl = {
+  brightness: document.getElementById('ctlBrightness'),
+  contrast: document.getElementById('ctlContrast'),
+  saturation: document.getElementById('ctlSaturation'),
+  hue: document.getElementById('ctlHue'),
+  smooth: document.getElementById('ctlSmooth'),
+  sharp: document.getElementById('ctlSharp'),
+  vig: document.getElementById('ctlVig'),
+  center: document.getElementById('ctlCenter')
+};
+
+const btn = {
+  start: document.getElementById('btnStart'),
+  flip: document.getElementById('btnFlip'),
+  shot: document.getElementById('btnShot'),
+  dl: document.getElementById('btnDL'),
+  reset: document.getElementById('btnReset'),
+  presetNatural: document.getElementById('presetNatural'),
+  presetGlow: document.getElementById('presetGlow'),
+  presetGlam: document.getElementById('presetGlam'),
+  presetCinematic: document.getElementById('presetCinematic'),
+  presetPorcelain: document.getElementById('presetPorcelain'),
+};
+
+function fmtFilters(){
+  const b=ctl.brightness.value, c=ctl.contrast.value, s=ctl.saturation.value, h=ctl.hue.value;
+  // base CSS-like filters applied through ctx.filter
+  return `brightness(${b}) contrast(${c}) saturate(${s}) hue-rotate(${h}deg)`;
+}
+
+function drawFrame(){
+  animId = requestAnimationFrame(drawFrame);
+  if(!video.videoWidth){return}
+  const W = canvas.width = video.videoWidth;
+  const H = canvas.height = video.videoHeight;
+
+  // Base image with color grading
+  ctx.filter = fmtFilters();
+  ctx.drawImage(video,0,0,W,H);
+
+  // Soft skin smoothing: draw blurred copy with soft-light blend
+  const blur = parseFloat(ctl.smooth.value);
+  if(blur>0){
+    const off = new OffscreenCanvas(W,H);
+    const octx = off.getContext('2d');
+    octx.filter = fmtFilters()+` blur(${blur}px)`;
+    octx.drawImage(video,0,0,W,H);
+    ctx.globalAlpha = 0.55; // blend strength
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.drawImage(off,0,0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Light center (assume face at center)
+  const centerAmt = parseFloat(ctl.center.value);
+  if(centerAmt>0){
+    const grd = ctx.createRadialGradient(W/2,H*0.45, W*0.12, W/2,H*0.45, W*0.55);
+    grd.addColorStop(0, `rgba(255,255,255,${0.25*centerAmt})`);
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+  }
+
+  // Vignette
+  const v = parseFloat(ctl.vig.value);
+  if(v>0){
+    const grad = ctx.createRadialGradient(W/2,H/2, W*0.4, W/2,H/2, W*0.85);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, `rgba(0,0,0,${v})`);
+    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+  }
+
+  // Simple sharpen via high-pass overlay
+  const sharp = parseFloat(ctl.sharp.value);
+  if(sharp>0){
+    const off = new OffscreenCanvas(W,H);
+    const octx = off.getContext('2d');
+    // high-pass: original - blur
+    octx.drawImage(canvas,0,0); // original
+    octx.globalCompositeOperation = 'overlay';
+    octx.filter = 'blur(2px)';
+    octx.drawImage(canvas,0,0);
+    // blend back to main
+    ctx.globalAlpha = sharp;
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.drawImage(off,0,0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+async function startCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode: facing}, audio:false});
+    video.srcObject = stream;
+    await video.play();
+    statusEl.textContent = 'Status: kamera aktif';
+    btn.shot.disabled = false;
+    drawFrame();
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = 'Gagal akses kamera. Benarkan permission.';
+  }
+}
+
+function stopCamera(){
+  cancelAnimationFrame(animId);
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); }
+}
+
+async function flipCamera(){
+  facing = (facing==='user')? 'environment' : 'user';
+  stopCamera();
+  await startCamera();
+}
+
+function takeShot(){
+  canvas.toBlob(b=>{ shotBlob=b; btn.dl.disabled=false; }, 'image/jpeg', 0.95);
+}
+
+function downloadShot(){
+  if(!shotBlob) return;
+  const url = URL.createObjectURL(shotBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'looksmax.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+function setPreset(name){
+  badge.textContent = 'Preset: '+name;
+  const sets = {
+    Natural:{b:1.12,c:1.12,s:1.15,h:6, smooth:4, sharp:.18, vig:.25, center:.22},
+    Glow:{b:1.18,c:1.08,s:1.2,h:12, smooth:6, sharp:.14, vig:.18, center:.35},
+    Glam:{b:1.1,c:1.25,s:1.35,h:8, smooth:5.5, sharp:.22, vig:.28, center:.28},
+    Cinematic:{b:1.0,c:1.22,s:0.95,h:-8, smooth:4.5, sharp:.24, vig:.35, center:.18},
+    Porcelain:{b:1.08,c:1.18,s:0.9,h:-2, smooth:7.5, sharp:.16, vig:.22, center:.3}
+  }[name];
+  if(!sets) return;
+  ctl.brightness.value = sets.b;
+  ctl.contrast.value   = sets.c;
+  ctl.saturation.value = sets.s;
+  ctl.hue.value        = sets.h;
+  ctl.smooth.value     = sets.smooth;
+  ctl.sharp.value      = sets.sharp;
+  ctl.vig.value        = sets.vig;
+  ctl.center.value     = sets.center;
+}
+
+function resetAll(){ setPreset('Natural'); }
+
+// Events
+btn.start.onclick = startCamera;
+btn.flip.onclick = flipCamera;
+btn.shot.onclick = takeShot;
+btn.dl.onclick = downloadShot;
+btn.reset.onclick = resetAll;
+
+btn.presetNatural.onclick = ()=>setPreset('Natural');
+btn.presetGlow.onclick = ()=>setPreset('Glow');
+btn.presetGlam.onclick = ()=>setPreset('Glam');
+btn.presetCinematic.onclick = ()=>setPreset('Cinematic');
+btn.presetPorcelain.onclick = ()=>setPreset('Porcelain');
+
+// init
+resetAll();
+
+window.addEventListener('beforeunload', stopCamera);
+</script>
+</body>
+</html>
